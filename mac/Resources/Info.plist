@@ -14,6 +14,8 @@
   <string>0.1.0</string>
   <key>CFBundleVersion</key>
   <string>1</string>
+  <key>NSContactsUsageDescription</key>
+  <string>IMForward syncs names and small photos for people in your message history to your archive.</string>
   <key>LSMinimumSystemVersion</key>
   <string>13.0</string>
   <!-- No Dock icon and no app-switcher entry. The setup window only appears

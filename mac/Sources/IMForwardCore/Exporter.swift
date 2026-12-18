@@ -48,6 +48,7 @@ public struct IndexRecord: Codable, Sendable {
     public var version: Int
     public var generatedAt: String
     public var chats: [ChatRecord]
+    public var contactRevision: String?
 
     public init(version: Int = 1, generatedAt: String = "", chats: [ChatRecord] = []) {
         self.version = version
@@ -69,6 +70,7 @@ public struct IndexRecord: Codable, Sendable {
 public struct ExportStats: Sendable {
     public var chats = 0
     public var messages = 0
+    public var contactSyncFailed = false
 }
 
 /// Incremental, append-only exporter.
@@ -81,6 +83,7 @@ public final class Exporter: @unchecked Sendable {
     public let schema: Schema
     public let output: URL
     public let chunkSize: Int
+    private let contacts: ContactSync
 
     private let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
@@ -88,11 +91,12 @@ public final class Exporter: @unchecked Sendable {
         return encoder
     }()
 
-    public init(db: ChatDB, output: URL, chunkSize: Int = 500) throws {
+    public init(db: ChatDB, output: URL, chunkSize: Int = 500, contacts: ContactSync = ContactSync()) throws {
         self.db = db
         self.schema = try Schema.probe(db)
         self.output = output
         self.chunkSize = chunkSize
+        self.contacts = contacts
     }
 
     public func run() throws -> ExportStats {
@@ -132,6 +136,12 @@ public final class Exporter: @unchecked Sendable {
         index.chats = byID.values
             .filter { $0.messageCount > 0 }
             .sorted { $0.id < $1.id }
+        do {
+            try contacts.update(index: &index, db: db, schema: schema, output: output)
+        } catch {
+            // A temporarily unavailable address book must not block message sync.
+            stats.contactSyncFailed = true
+        }
         index.generatedAt = ISO8601DateFormatter().string(from: Date())
         try index.write(to: indexURL)
 

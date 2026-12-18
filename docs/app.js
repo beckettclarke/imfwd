@@ -1,3 +1,4 @@
+import { avatarFor, chatTitle, clearContacts, contactFor, loadContacts, matchesChat } from './contacts.js';
 import * as thread from './thread.js';
 import { hidePassword, setBusy } from './account.js';
 
@@ -27,7 +28,6 @@ const state = {
   loadingIndex: null,
 };
 
-const chatTitle = (chat) => chat.displayName || chat.identifier || 'Unknown';
 const lastRow = (chat) => chat.chunks.at(-1)?.lastRowid ?? 0;
 const routeId = () => Number(location.hash.replace(/^#\/?/, ''));
 
@@ -123,6 +123,8 @@ async function refresh() {
     if (response.status !== 404 && !response.ok) throw new Error('Index unavailable');
     const index = response.ok ? await response.json() : {};
     if (signal.aborted) return;
+    await loadContacts(index.contactRevision, api, signal);
+    if (signal.aborted) return;
     state.chats = (index.chats ?? []).sort((a, b) => lastRow(b) - lastRow(a));
     document.querySelector('#accountName').textContent = localViewer ? 'This Mac' : state.session.username;
     document.querySelector('#selectPrompt').hidden = !state.chats.length;
@@ -164,19 +166,7 @@ function contact(chat, heading = false) {
   const name = chatTitle(chat);
   const total = chat.messageCount ?? chat.chunks.reduce((sum, chunk) => sum + chunk.count, 0);
   const count = total.toLocaleString() + (total === 1 ? ' message' : ' messages');
-  const avatar = document.createElement('span');
-  avatar.className = 'avatar';
-  avatar.setAttribute('aria-hidden', 'true');
-  avatar.dataset.color = Math.abs(chat.id) % 6;
-  if (/^chat\d+$/.test(name)) {
-    avatar.innerHTML = '<svg class="icon"><use href="symbols.svg#group"/></svg>';
-  } else if (/^\+?[\d ()-]+$/.test(name) || name === 'Unknown') {
-    avatar.innerHTML = '<svg class="icon"><use href="symbols.svg#user"/></svg>';
-  } else {
-    const parts = name.split('@')[0].trim().split(/\s+/);
-    avatar.textContent = parts.slice(0, 2).map(word => [...word][0]).join('').toUpperCase();
-  }
-
+  const avatar = avatarFor(name, chat.id, contactFor(chat.identifier)?.photo);
   const info = document.createElement(heading ? 'div' : 'span');
   info.className = 'chat-info';
   const title = document.createElement(heading ? 'h1' : 'strong');
@@ -192,7 +182,7 @@ function renderChats() {
   const query = searchEl.value.trim().toLowerCase();
   const fragment = document.createDocumentFragment();
   for (const chat of state.chats) {
-    if (query && ![chatTitle(chat), chat.identifier].some(value => value?.toLowerCase().includes(query))) continue;
+    if (!matchesChat(chat, query)) continue;
     const button = document.createElement('button');
     button.className = 'chat';
     button.type = 'button';
@@ -266,6 +256,7 @@ async function selectChat(id) {
 function showLogin(message = '') {
   state.loadingIndex?.abort();
   state.chats = [];
+  clearContacts();
   selectChat(null);
   searchEl.value = '';
   document.querySelector('dialog[open]')?.close();

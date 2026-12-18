@@ -1,3 +1,4 @@
+import Contacts
 import SwiftUI
 import IMForwardCore
 
@@ -17,6 +18,9 @@ final class SetupModel: ObservableObject {
     @Published var working = false
     @Published var linked = false
     @Published var hasDiskAccess = false
+    @Published var syncContacts = ContactSync.enabled
+    @Published var contactsAccess = CNContactStore.authorizationStatus(for: .contacts)
+    @Published var requestingContacts = false
     @Published var agentInstalled = AgentInstaller.isInstalled
     @Published var localURL: URL?
     @Published var opening = false
@@ -36,6 +40,24 @@ final class SetupModel: ObservableObject {
         hasDiskAccess = (try? ChatDB()) != nil
     }
 
+    func setContactSync(_ enabled: Bool) {
+        if !enabled || ContactSync.hasAccess {
+            ContactSync.enabled = enabled
+            syncContacts = enabled
+            return
+        }
+
+        requestingContacts = true
+        CNContactStore().requestAccess(for: .contacts) { granted, _ in
+            DispatchQueue.main.async {
+                self.requestingContacts = false
+                self.contactsAccess = CNContactStore.authorizationStatus(for: .contacts)
+                ContactSync.enabled = granted
+                self.syncContacts = granted
+            }
+        }
+    }
+
     // MARK: Local viewing
 
     /// Exports once and opens the web app on this Mac. Works before any
@@ -51,6 +73,7 @@ final class SetupModel: ObservableObject {
                 DispatchQueue.main.async {
                     self.messageCount = stats.messages
                     self.startServer()
+                    if stats.contactSyncFailed { self.status = "Couldn’t update contacts." }
                     self.opening = false
                 }
             } catch {
@@ -151,6 +174,7 @@ struct SetupView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {
                     diskAccessStep
+                    contactSettings
                     localStep
                     Divider()
                     pairingStep
@@ -169,7 +193,10 @@ struct SetupView: View {
                     .padding(.vertical, 12)
             }
         }
-        .frame(width: 600, height: 660)
+        .frame(width: 600, height: 720)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            model.contactsAccess = CNContactStore.authorizationStatus(for: .contacts)
+        }
     }
 
     private var header: some View {
@@ -207,6 +234,29 @@ struct SetupView: View {
                 .font(.caption)
                 .foregroundColor(.secondary)
         }
+    }
+
+    private var contactSettings: some View {
+        let blocked = model.contactsAccess == .denied || model.contactsAccess == .restricted
+        return VStack(alignment: .leading, spacing: 6) {
+            Toggle("Sync contact names and photos", isOn: Binding(
+                get: { model.syncContacts },
+                set: { model.setContactSync($0) }
+            ))
+            .toggleStyle(.switch)
+            .disabled(model.requestingContacts || (blocked && !model.syncContacts))
+            .font(.headline)
+
+            Text("Include names and small photos for people you message in your next local export and Cloudflare sync.")
+                .font(.callout)
+                .foregroundColor(.secondary)
+            if blocked {
+                Button("Open Contacts Settings") {
+                    NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Contacts")!)
+                }
+            }
+        }
+        .padding(.leading, 36)
     }
 
     private var localStep: some View {

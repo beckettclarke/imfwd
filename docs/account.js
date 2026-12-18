@@ -33,7 +33,7 @@ guide.innerHTML = `
   <ol>
     <li>
       <strong>Open IMForward on your Mac</strong>
-      <p>Grant Full Disk Access in System Settings, then choose “Open my messages” in IMForward.</p>
+      <p>Grant Full Disk Access. For names and photos, turn on “Sync contact names and photos”. Then choose “Open my messages”.</p>
     </li>
     <li>
       <strong>Create your account here</strong>

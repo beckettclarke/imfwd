@@ -81,6 +81,8 @@
 .chat-info :is(strong, h1) { font-size: 16px; font-weight: 620; letter-spacing: -.01em; }
 .chat-info span, .account-row span { font-size: 13px; color: var(--muted); }
 .avatar {
+  position: relative;
+  overflow: hidden;
   width: 44px;
   height: 44px;
   display: grid;
@@ -93,6 +95,7 @@
   color: white;
   letter-spacing: -.02em;
 }
+.avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .avatar .icon { width: 23px; height: 23px; }
 .avatar[data-color="0"] { --from: #4b98ee; --to: #1554b7; }
 .avatar[data-color="1"] { --from: #37a8a5; --to: #00716f; }
@@ -230,7 +233,8 @@
   padding-bottom: 4px;
   font-variant-numeric: tabular-nums;
 }
-.sender { margin: 18px 0 4px 10px; font-size: 13px; font-weight: 600; color: var(--muted); overflow-wrap: anywhere; }
+.sender .avatar { width: 24px; height: 24px; font-size: 11px; }
+.sender { display: flex; align-items: center; gap: 7px; margin: 18px 0 4px 10px; font-size: 13px; font-weight: 600; color: var(--muted); overflow-wrap: anywhere; }
 .sender + .message { margin-top: 0; }
 #latest {
   position: absolute;

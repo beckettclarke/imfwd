@@ -144,9 +144,11 @@ case "run":
     log("daemon started (interval \(Int(options.interval))s)")
     let uploadConfig = UploadConfig.load(from: options.config)
 
+    let contacts = ContactSync()
     while true {
         do {
-            let stats = try Exporter(db: openDatabase(), output: options.output).run()
+            let stats = try Exporter(db: openDatabase(), output: options.output, contacts: contacts).run()
+            if stats.contactSyncFailed { log("Could not update contact names and photos.") }
             if stats.messages > 0 {
                 log("exported \(stats.messages) messages across \(stats.chats) chats")
             }

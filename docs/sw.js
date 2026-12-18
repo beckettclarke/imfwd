@@ -1,12 +1,13 @@
 const SHELL = [
   '/', '/index.html', '/setup.html', '/style.css', '/reader.css',
-  '/app.js', '/thread.js', '/setup.js', '/account.js', '/theme.js', '/manifest.json',
+  '/app.js', '/thread.js', '/contacts.js', '/setup.js', '/account.js', '/theme.js', '/manifest.json',
   '/icon.svg', '/symbols.svg', '/dm-sans.woff2', '/newsreader-italic.woff2', '/flight.webp',
 ];
 const VERSION = 'imforward-flight';
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(SHELL.map((url) => new Request(url, { cache: 'reload' })))));
+  const files = SHELL.map((url) => new Request(url, { cache: 'reload' }));
+  event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(files)));
   self.skipWaiting();
 });
 

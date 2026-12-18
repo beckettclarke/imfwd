@@ -119,12 +119,19 @@ public final class Uploader: @unchecked Sendable {
         ) else { return [] }
 
         var out: [URL] = []
+        var index: URL?
         for case let url as URL in enumerator {
             let values = try? url.resourceValues(forKeys: [.isRegularFileKey])
             guard values?.isRegularFile == true else { continue }
-            if url.lastPathComponent == ".uploaded.json" { continue }
-            out.append(url)
+            let key = relativePath(of: url)
+            if key == "index.json" {
+                index = url
+            } else if key == "chats/contacts.json" || (key.hasPrefix("chats/") && url.pathExtension == "jsonl") {
+                out.append(url)
+            }
         }
+        // Advertise the new contact revision only after its object is available.
+        if let index { out.append(index) }
         return out
     }
 
@@ -137,6 +144,9 @@ public final class Uploader: @unchecked Sendable {
         let values = try url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
         let size = values.fileSize ?? 0
         let modified = values.contentModificationDate?.timeIntervalSince1970 ?? 0
+        if url.lastPathComponent == "contacts.json" || url.lastPathComponent == "index.json" {
+            return "\(size)-\(modified)"
+        }
         return "\(size)-\(Int(modified))"
     }
 

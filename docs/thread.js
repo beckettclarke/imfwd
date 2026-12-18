@@ -1,3 +1,5 @@
+import { avatarFor, contactFor } from './contacts.js';
+
 const header = document.querySelector('#threadHeader');
 const contact = document.querySelector('#contact');
 const welcome = document.querySelector('#welcome');
@@ -68,7 +70,7 @@ function messageRow(index, date, grouped) {
   row.dataset.index = index;
   row.classList.toggle('is-mine', message.fromMe);
   row.classList.toggle('grouped', grouped);
-  const author = message.fromMe ? 'You' : message.handle || 'Unknown';
+  const author = message.fromMe ? 'You' : contactFor(message.handle)?.name || message.handle || 'Unknown';
   row.setAttribute('aria-label', author);
 
   const bubble = el('div', 'bubble', message.text || 'No text');
@@ -108,8 +110,14 @@ function renderAround(index) {
       && before.handle === message.handle && message.date - before.date < 300;
 
     if (day !== previousDay) fragment.append(el('div', 'day-separator', day));
-    if (!grouped && !message.fromMe && message.handle && message.handle !== title) {
-      fragment.append(el('div', 'sender', message.handle));
+    if (!grouped && !message.fromMe && message.handle) {
+      const card = contactFor(message.handle);
+      const name = card?.name || message.handle;
+      if (name !== title) {
+        const sender = el('div', 'sender', name);
+        if (card?.photo) sender.prepend(avatarFor(name, 0, card.photo));
+        fragment.append(sender);
+      }
     }
     fragment.append(messageRow(i, date, grouped));
     previousDay = day;

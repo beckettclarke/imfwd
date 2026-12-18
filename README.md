@@ -66,6 +66,19 @@ it. Four steps:
 
 Then sign in at **imfwd.beckettclarke.ca** from any device.
 
+### Contact names and photos
+
+Turn on **Sync contact names and photos** in the Mac app and allow Contacts
+access. This is optional. IMForward matches message addresses to contacts on
+your Mac and includes only matching names and JPEG thumbnails up to 96 pixels
+in your archive. You can still search by phone number or email.
+
+The background agent checks contacts every five minutes. Choose **Open my
+messages** to update the local copy now. Turn the switch off to clear the
+contact file on the next export and upload. Refresh the reader to see changes.
+Existing Workers serve `chats/contacts.json` under the same access rules as
+message history.
+
 Logs go to `~/Library/Logs/IMForward/log.txt`, and only when something happens.
 
 ### Someone else wants to use it
