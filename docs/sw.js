@@ -1,9 +1,9 @@
 const SHELL = [
   '/', '/index.html', '/setup.html', '/style.css', '/reader.css',
   '/app.js', '/thread.js', '/contacts.js', '/setup.js', '/account.js', '/theme.js', '/manifest.json',
-  '/icon.svg', '/symbols.svg', '/dm-sans.woff2', '/newsreader-italic.woff2', '/flight.webp',
+  '/icon.svg?flight', '/symbols.svg', '/dm-sans.woff2', '/newsreader-italic.woff2', '/flight.webp',
 ];
-const VERSION = 'imforward-token-guide';
+const VERSION = 'imforward-flight-icon';
 
 self.addEventListener('install', (event) => {
   const files = SHELL.map((url) => new Request(url, { cache: 'reload' }));
@@ -25,7 +25,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== location.origin) return;
 
-  const isShell = SHELL.includes(url.pathname)
+  const isShell = SHELL.includes(url.pathname) || SHELL.includes(url.pathname + url.search)
     || url.pathname.endsWith('.css')
     || url.pathname.endsWith('.js');
 
