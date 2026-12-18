@@ -109,7 +109,7 @@
 .account-row > div { min-width: 0; }
 .account-row strong { font-size: 15px; font-weight: 650; }
 .account-row span { font-size: 12px; }
-#signOut {
+#setupSync, #signOut {
   display: flex;
   flex: none;
   align-items: center;
@@ -119,8 +119,8 @@
   font-weight: 550;
   color: var(--muted);
 }
-#signOut .icon { width: 17px; height: 17px; }
-#signOut:hover { color: var(--accent); }
+#setupSync .icon, #signOut .icon { width: 17px; height: 17px; }
+#setupSync, #signOut:hover { color: var(--accent); }
 
 .thread { position: relative; }
 .welcome {

@@ -4,6 +4,8 @@ import { hidePassword, setBusy } from './account.js';
 const HUB = 'https://imforward-hub.beckett-clarke.workers.dev';
 const ITERATIONS = 310000;
 
+// SetupApp's “Open my messages” serves the export alongside the UI on loopback.
+const localViewer = location.origin === 'http://127.0.0.1:8465';
 const SESSION_KEY = 'imforward.session';
 
 const loginView = document.querySelector('#login');
@@ -84,6 +86,7 @@ async function signIn(username, password) {
 // --- data --------------------------------------------------------------------
 
 async function api(path, options = {}) {
+  if (localViewer) return fetch(path, { ...options, cache: 'no-store' });
   if (!state.session) throw new Error('Not signed in.');
 
   const response = await fetch(`${state.session.workerUrl}${path}`, {
@@ -121,11 +124,11 @@ async function refresh() {
     const index = response.ok ? await response.json() : {};
     if (signal.aborted) return;
     state.chats = (index.chats ?? []).sort((a, b) => lastRow(b) - lastRow(a));
-    document.querySelector('#accountName').textContent = state.session.username;
+    document.querySelector('#accountName').textContent = localViewer ? 'This Mac' : state.session.username;
     document.querySelector('#selectPrompt').hidden = !state.chats.length;
     const synced = new Date(index.generatedAt);
     syncTime.textContent = Number.isFinite(synced.getTime())
-      ? 'Synced ' + synced.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '';
+      ? (localViewer ? 'Exported ' : 'Synced ') + synced.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '';
     searchEl.disabled = !state.chats.length;
     renderChats();
     selectChat(routeId());
@@ -207,7 +210,9 @@ function renderChats() {
     fragment.append(button);
   }
   if (!fragment.childElementCount) {
-    fragment.append(notice(query ? 'No conversations found.' : 'No messages yet. Turn on background sync on your Mac, then refresh.'));
+    const empty = localViewer ? 'No messages in this export.'
+      : 'No messages yet. Turn on background sync on your Mac, then refresh.';
+    fragment.append(notice(query ? 'No conversations found.' : empty));
   }
   listEl.replaceChildren(fragment);
 }
@@ -320,13 +325,18 @@ document.querySelector('#back').addEventListener('click', () => {
 searchEl.addEventListener('input', renderChats);
 refreshButton.addEventListener('click', refresh);
 addEventListener('hashchange', () => {
-  if (state.session) selectChat(routeId());
+  if (localViewer || state.session) selectChat(routeId());
 });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
-loadSession();
-if (state.session) {
+if (localViewer) {
+  document.querySelector('#signOut').hidden = true;
+  document.querySelector('#setupSync').hidden = false;
+} else {
+  loadSession();
+}
+if (localViewer || state.session) {
   showApp();
   refresh();
 } else {
