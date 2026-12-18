@@ -268,7 +268,7 @@
   .list-title { margin-top: 10px; }
   .account-row { padding-block: 10px; }
   .thread-head { min-height: 70px; padding: 10px 12px 10px 4px; gap: 2px; }
-  #back { display: grid; color: var(--accent); }
+  #back { display: grid; color: var(--accent); outline-offset: -3px; }
   #back .icon { width: 26px; height: 26px; }
   #contact { gap: 10px; }
   #contact h1 { font-size: 16px; }

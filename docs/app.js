@@ -195,7 +195,10 @@ function renderChats() {
       const url = '#/' + chat.id;
       if (state.current) history.replaceState(history.state, '', url);
       else history.pushState({ fromList: true }, '', url);
+      const keyboard = button.matches(':focus-visible');
       selectChat(chat.id);
+      // When the mobile list disappears, keep keyboard navigation in the thread.
+      if (keyboard) document.querySelector('#back').focus({ preventScroll: true });
     });
     fragment.append(button);
   }

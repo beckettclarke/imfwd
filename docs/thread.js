@@ -40,8 +40,6 @@ export function start(identity, loading) {
   close();
   contact.append(...identity);
   header.hidden = feed.hidden = false;
-  const back = document.querySelector('#back');
-  if (back.offsetWidth) back.focus({ preventScroll: true });
   welcome.hidden = true;
   status(loading);
 }
