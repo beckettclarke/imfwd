@@ -3,7 +3,7 @@ const SHELL = [
   '/app.js', '/thread.js', '/contacts.js', '/setup.js', '/account.js', '/theme.js', '/manifest.json',
   '/icon.svg', '/symbols.svg', '/dm-sans.woff2', '/newsreader-italic.woff2', '/flight.webp',
 ];
-const VERSION = 'imforward-flight';
+const VERSION = 'imforward-token-guide';
 
 self.addEventListener('install', (event) => {
   const files = SHELL.map((url) => new Request(url, { cache: 'reload' }));

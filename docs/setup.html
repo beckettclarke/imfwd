@@ -34,12 +34,15 @@
       </div>
 
       <form id="setup" class="account-form" method="post">
-        <h1>Create an account</h1>
-        <p class="intro">Connect your own Cloudflare storage, then pair your Mac to start syncing messages.</p>
+        <h1 id="cloudflare">Create an account</h1>
+        <p class="intro" id="setupIntro">Connect your own Cloudflare storage, then pair your Mac to start syncing messages.</p>
+        <p class="intro" id="previewIntro" hidden>This is a local preview.
+          <a href="https://imfwd.beckettclarke.ca/setup.html" target="_blank" rel="noreferrer">Open the live setup page</a>
+          to enter your token and create an account.</p>
 
         <div class="token-label">
           <label for="token">Cloudflare API token</label>
-          <a href="https://dash.cloudflare.com/profile/api-tokens" target="_blank" rel="noreferrer">
+          <a id="openCloudflare" href="https://dash.cloudflare.com/profile/api-tokens" target="_blank" rel="noreferrer">
             Create token <svg class="icon" aria-hidden="true"><use href="symbols.svg#external"/></svg>
           </a>
         </div>
@@ -49,12 +52,25 @@
             placeholder="Paste your API token" required>
         </div>
         <details class="permissions">
-          <summary>Required token permissions <svg class="icon" aria-hidden="true"><use href="symbols.svg#chevron"/></svg></summary>
-          <dl>
-            <dt>Workers Scripts</dt><dd>Edit</dd>
-            <dt>Workers R2 Storage</dt><dd>Edit</dd>
-            <dt>Account Settings</dt><dd>Read</dd>
-          </dl>
+          <summary>How to create a Cloudflare token <svg class="icon" aria-hidden="true"><use href="symbols.svg#chevron"/></svg></summary>
+          <ol>
+            <li>In Cloudflare, choose <strong>Create token</strong> and name it <strong>IMForward</strong>.
+              Under Policies, choose <strong>Start from scratch</strong>, then
+              <strong>Start with an Account policy</strong>.</li>
+            <li>Keep <strong>Include</strong>. Open <strong>All accounts</strong> and select only the account
+              where you want to store your messages.</li>
+            <li>Use <strong>Search for permission groups</strong> to find each permission below.
+              Skip <strong>Bulk Select</strong>.
+              <dl>
+                <dt>Workers Scripts <small>Developer Platform</small></dt><dd>Edit</dd>
+                <dt>Workers R2 Storage <small>Developer Platform</small></dt><dd>Edit</dd>
+                <dt>Account Settings <small>Account &amp; Billing</small></dt><dd>Read</dd>
+              </dl>
+              <strong>Edit</strong> may appear as <strong>Read &amp; Write</strong>. The blue badges show selection counts.</li>
+            <li>Set token expiration to <strong>7 days</strong>. Leave IP filtering blank.</li>
+            <li>Choose <strong>Continue to summary</strong>. Confirm one account and only the permissions above.
+              Select <strong>Create token</strong>, then copy the token into IMForward. Cloudflare shows it only once.</li>
+          </ol>
         </details>
 
         <label for="username">Username</label>
@@ -95,6 +111,8 @@
         </div>
         <p id="copyStatus" class="hint" role="status"></p>
         <p class="hint">Turn on background sync on your Mac for new messages.</p>
+        <p class="hint">You can now revoke the IMForward token in
+          <a href="https://dash.cloudflare.com/profile/api-tokens" target="_blank" rel="noreferrer">Cloudflare</a>.</p>
         <a class="primary" href="./">Sign in to your messages
           <svg class="icon" aria-hidden="true"><use href="symbols.svg#arrow"/></svg>
         </a>

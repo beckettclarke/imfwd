@@ -9,6 +9,30 @@ const password = document.querySelector('#password');
 const submit = document.querySelector('#submit');
 const errorBox = document.querySelector('#error');
 const done = document.querySelector('#done');
+const instructions = document.querySelector('.permissions');
+
+if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+  document.querySelector('#setupIntro').hidden = true;
+  document.querySelector('#previewIntro').hidden = false;
+}
+
+function showInstructions() {
+  instructions.open = true;
+  instructions.querySelector('summary').focus({ preventScroll: true });
+  document.querySelector('#cloudflare').scrollIntoView({ block: 'start' });
+}
+
+if (location.hash === '#cloudflare') showInstructions();
+document.querySelector('.token-help').addEventListener('click', (event) => {
+  event.preventDefault();
+  event.currentTarget.closest('dialog').close();
+  showInstructions();
+});
+
+// Leave the steps visible here while the dashboard opens in a separate tab.
+document.querySelector('#openCloudflare').addEventListener('click', () => {
+  instructions.open = true;
+});
 
 // The password becomes the key guarding this person's Worker. Deriving it here
 // means the server only ever sees the key, never the password.

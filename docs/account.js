@@ -37,7 +37,8 @@ guide.innerHTML = `
     </li>
     <li>
       <strong>Create your account here</strong>
-      <p>Use a Cloudflare API token to set up storage and get a six-digit code.</p>
+      <p>Use a Cloudflare API token to set up storage and get a six-digit code.
+        <a class="token-help" href="setup.html#cloudflare">How to create a token</a></p>
     </li>
     <li>
       <strong>Link your Mac</strong>
@@ -55,7 +56,9 @@ guide.innerHTML = `
 document.body.append(guide);
 for (const button of document.querySelectorAll('.guide-button')) {
   button.addEventListener('click', () => {
-    guide.querySelector('a').hidden = !button.closest('#login');
+    const signingIn = !!button.closest('#login');
+    guide.querySelector('.primary').hidden = !signingIn;
+    guide.querySelector('.token-help').hidden = !signingIn && !document.querySelector('#setup:not([hidden])');
     guide.showModal();
   });
 }

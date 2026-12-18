@@ -279,9 +279,12 @@ a:hover { text-decoration: underline; }
 .token-label .icon, .permissions .icon { width: 16px; height: 16px; }
 .hint, .permissions { font-size: 14px; color: var(--muted); }
 .hint { margin-top: 8px; }
+#cloudflare { scroll-margin-top: 20px; }
 .permissions { margin-bottom: 12px; }
 .permissions summary {
   cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -289,18 +292,24 @@ a:hover { text-decoration: underline; }
   width: fit-content;
 }
 .permissions summary::-webkit-details-marker { display: none; }
-.permissions summary:hover { color: var(--accent); }
+.permissions summary:hover { text-decoration: underline; text-underline-offset: 3px; }
 .permissions[open] svg { transform: rotate(180deg); }
+.permissions ol { margin: 4px 0 24px; padding-left: 22px; }
+.permissions li { padding-left: 4px; }
+.permissions li + li { margin-top: 12px; }
+.permissions li::marker { color: var(--accent); font-weight: 650; }
+.permissions strong, .permissions dt { color: var(--text); font-weight: 600; }
 .permissions dl {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 6px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
   background: var(--panel);
   border-radius: var(--radius);
-  padding: 14px 18px;
-  margin-bottom: 20px;
+  padding: 14px;
+  margin: 12px 0;
 }
-.permissions dd { font-weight: 600; color: var(--text); }
+.permissions small { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
+.permissions dd { font-weight: 650; color: var(--text); }
 
 .paired-icon {
   color: var(--accent);
