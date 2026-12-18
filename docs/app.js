@@ -1,3 +1,5 @@
+import { hidePassword, setBusy } from './account.js';
+
 const HUB = 'https://imforward-hub.beckett-clarke.workers.dev';
 const ITERATIONS = 310000;
 
@@ -267,8 +269,8 @@ function showApp() {
 loginForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   loginError.hidden = true;
-  loginButton.disabled = true;
-  loginButton.textContent = 'Signing in…';
+  hidePassword();
+  setBusy(loginButton, true);
 
   try {
     const username = document.querySelector('#username').value.trim().toLowerCase();
@@ -283,8 +285,7 @@ loginForm.addEventListener('submit', async (event) => {
     loginError.textContent = error.message;
     loginError.hidden = false;
   } finally {
-    loginButton.disabled = false;
-    loginButton.textContent = 'Sign in';
+    setBusy(loginButton, false);
   }
 });
 

@@ -4,30 +4,72 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>IMForward</title>
-  <meta name="theme-color" content="#0f1115">
+  <meta name="description" content="Read your iMessage history on any device with IMForward.">
+  <meta name="theme-color" content="#ffffff">
+  <script src="theme.js"></script>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="dm-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="reader.css">
 </head>
 <body>
-  <section id="login" class="login" hidden>
-    <form id="loginForm" class="login-card">
-      <h1>IMForward</h1>
-      <p class="login-lede">Your iMessage history, from any device.</p>
+  <main id="login" class="account" hidden>
+    <header class="landscape">
+      <div class="brand">
+        <svg aria-hidden="true" viewBox="4 4 40 40"><use href="icon.svg#mark"/></svg>
+        IMForward
+      </div>
+      <p class="tagline">Your messages,<br><em>wherever you go.</em></p>
+    </header>
 
-      <label for="username">Username</label>
-      <input id="username" autocomplete="username" spellcheck="false" required>
+    <div class="account-panel">
+      <div class="account-tools">
+        <button class="guide-button" type="button" aria-haspopup="dialog">
+          <svg class="icon" aria-hidden="true"><use href="symbols.svg#book"/></svg>
+          Setup guide
+        </button>
+        <button class="icon-button theme-toggle" type="button" aria-label="Switch appearance">
+          <svg class="icon" aria-hidden="true"><use href="symbols.svg#moon"/></svg>
+          <svg class="icon" aria-hidden="true"><use href="symbols.svg#sun"/></svg>
+        </button>
+      </div>
 
-      <label for="password">Password</label>
-      <input id="password" type="password" autocomplete="current-password" required>
+      <form id="loginForm" class="account-form" method="post">
+        <h1>Welcome back</h1>
+        <p class="intro">Sign in to access your iMessage history.</p>
 
-      <button id="loginButton" type="submit">Sign in</button>
-      <p id="loginError" class="login-error" hidden></p>
-      <p class="login-hint">Your password becomes a key in this browser before anything is sent.
-        The server only ever sees a hash of it.</p>
-      <p class="login-hint"><a href="setup.html">Setting up a new account?</a></p>
-    </form>
-  </section>
+        <label for="username">Username</label>
+        <div class="field">
+          <svg class="icon" aria-hidden="true"><use href="symbols.svg#user"/></svg>
+          <input id="username" autocomplete="username" autocapitalize="none" spellcheck="false"
+            placeholder="Enter your username" required>
+        </div>
+
+        <label for="password">Password</label>
+        <div class="field">
+          <svg class="icon" aria-hidden="true"><use href="symbols.svg#lock"/></svg>
+          <input id="password" type="password" autocomplete="current-password"
+            placeholder="Enter your password" required>
+          <button class="icon-button" type="button" id="reveal" aria-label="Show password">
+            <svg class="icon" aria-hidden="true"><use href="symbols.svg#eye"/></svg>
+          </button>
+        </div>
+
+        <button id="loginButton" class="primary" type="submit" data-label="Sign in" data-busy="Signing in…">
+          <span>Sign in</span>
+          <svg class="icon" aria-hidden="true"><use href="symbols.svg#arrow"/></svg>
+        </button>
+        <p id="loginError" class="error" role="alert" hidden></p>
+        <p class="switch-account">New to IMForward? <a href="setup.html">Create an account</a></p>
+      </form>
+
+      <p class="privacy">
+        <svg class="icon" aria-hidden="true"><use href="symbols.svg#shield"/></svg>
+        Your password never leaves this device.
+      </p>
+    </div>
+  </main>
 
   <div id="app" class="app" hidden>
     <aside class="sidebar">

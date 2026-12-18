@@ -1,3 +1,5 @@
+import { hidePassword, setBusy } from './account.js';
+
 const HUB = 'https://imforward-hub.beckett-clarke.workers.dev';
 
 const form = document.querySelector('#setup');
@@ -28,8 +30,8 @@ async function deriveKey(name, secret) {
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   errorBox.hidden = true;
-  submit.disabled = true;
-  submit.textContent = 'Working…';
+  hidePassword();
+  setBusy(submit, true);
 
   try {
     const name = username.value.trim().toLowerCase();
@@ -52,13 +54,23 @@ form.addEventListener('submit', async (event) => {
     password.value = '';
     token.value = '';
 
+    form.hidden = true;
     done.hidden = false;
-    submit.textContent = 'Set up another';
+    done.querySelector('h1').focus();
   } catch (error) {
     errorBox.textContent = error.message;
     errorBox.hidden = false;
-    submit.textContent = 'Try again';
   } finally {
-    submit.disabled = false;
+    setBusy(submit, false);
+  }
+});
+
+document.querySelector('#copy').addEventListener('click', async () => {
+  const status = document.querySelector('#copyStatus');
+  try {
+    await navigator.clipboard.writeText(document.querySelector('#code').textContent);
+    status.textContent = 'Code copied';
+  } catch {
+    status.textContent = 'Select the code to copy it manually.';
   }
 });
