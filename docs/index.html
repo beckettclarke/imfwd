@@ -72,20 +72,83 @@
   </main>
 
   <div id="app" class="app" hidden>
-    <aside class="sidebar">
+    <aside class="sidebar" aria-label="Message archive">
       <header class="sidebar-head">
         <div class="brand-row">
-          <h1>IMForward</h1>
-          <button id="signOut" class="sign-out" type="button">Sign out</button>
+          <div class="brand">
+            <svg aria-hidden="true" viewBox="4 4 40 40"><use href="icon.svg#mark"/></svg>
+            IMForward
+          </div>
+          <button class="guide-button icon-button" type="button" aria-label="Setup guide" title="Setup guide" aria-haspopup="dialog">
+            <svg class="icon" aria-hidden="true"><use href="symbols.svg#book"/></svg>
+          </button>
+          <button class="icon-button theme-toggle" type="button" aria-label="Switch appearance">
+            <svg class="icon" aria-hidden="true"><use href="symbols.svg#moon"/></svg>
+            <svg class="icon" aria-hidden="true"><use href="symbols.svg#sun"/></svg>
+          </button>
         </div>
-        <input id="search" type="search" placeholder="Search" autocomplete="off" spellcheck="false">
+        <div class="list-title">
+          <h1>Conversations</h1>
+          <button class="icon-button" type="button" id="refresh" aria-label="Refresh messages" title="Refresh messages">
+            <svg class="icon" aria-hidden="true"><use href="symbols.svg#refresh"/></svg>
+          </button>
+        </div>
+        <div class="field">
+          <svg class="icon" aria-hidden="true"><use href="symbols.svg#search"/></svg>
+          <input id="search" type="search" placeholder="Search conversations" aria-label="Search conversations"
+            autocomplete="off" autocapitalize="none" spellcheck="false">
+        </div>
       </header>
-      <nav id="chatList" class="chat-list" aria-label="Chats"></nav>
+      <nav id="chatList" class="chat-list" aria-label="Conversations"></nav>
+      <footer class="account-row">
+        <div>
+          <strong id="accountName"></strong>
+          <span id="syncTime"></span>
+        </div>
+        <button id="signOut" type="button">
+          <svg class="icon" aria-hidden="true"><use href="symbols.svg#exit"/></svg>
+          Sign out
+        </button>
+      </footer>
     </aside>
 
     <main class="thread">
-      <header id="threadHeader" class="thread-head"></header>
-      <div id="messages" class="messages"></div>
+      <div class="welcome" id="welcome">
+        <div class="flight" aria-hidden="true"></div>
+        <h2>Your message archive</h2>
+        <p id="selectPrompt" hidden>Select a conversation to read your messages.</p>
+      </div>
+      <header id="threadHeader" class="thread-head" hidden>
+        <button id="back" class="icon-button" type="button" aria-label="Back to conversations">
+          <svg class="icon" aria-hidden="true"><use href="symbols.svg#back"/></svg>
+        </button>
+        <div id="contact"></div>
+        <button id="toggleFind" class="icon-button" type="button" aria-label="Search messages"
+          aria-controls="findBar" aria-expanded="false">
+          <svg class="icon" aria-hidden="true"><use href="symbols.svg#search"/></svg>
+          <svg class="icon" aria-hidden="true"><use href="symbols.svg#close"/></svg>
+        </button>
+        <div id="findBar">
+          <div class="field">
+            <svg class="icon" aria-hidden="true"><use href="symbols.svg#search"/></svg>
+            <input type="search" id="find" placeholder="Search messages" aria-label="Search messages in this conversation"
+              autocomplete="off" autocapitalize="none" spellcheck="false">
+          </div>
+          <div id="matches" hidden>
+            <span id="matchCount" role="status"></span>
+            <button id="previous" type="button" class="icon-button" title="Previous match" aria-label="Previous match">
+              <svg class="icon" aria-hidden="true"><use href="symbols.svg#chevron"/></svg>
+            </button>
+            <button id="next" type="button" class="icon-button" title="Next match" aria-label="Next match">
+              <svg class="icon" aria-hidden="true"><use href="symbols.svg#chevron"/></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+      <div id="messages" class="messages" tabindex="0" role="region" aria-label="Messages" hidden></div>
+      <button id="latest" class="icon-button" type="button" aria-label="Jump to latest message" title="Jump to latest message" hidden>
+        <svg class="icon" aria-hidden="true"><use href="symbols.svg#arrow"/></svg>
+      </button>
     </main>
   </div>
 
