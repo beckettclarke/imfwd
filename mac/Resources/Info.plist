@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key>
+  <string>ca.beckettclarke.imforward</string>
+  <key>CFBundleName</key>
+  <string>IMForward</string>
+  <key>CFBundleExecutable</key>
+  <string>imforward</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleShortVersionString</key>
+  <string>0.1.0</string>
+  <key>CFBundleVersion</key>
+  <string>1</string>
+  <key>LSMinimumSystemVersion</key>
+  <string>13.0</string>
+  <!-- No Dock icon and no app-switcher entry. The setup window only appears
+       when the app is opened deliberately; the LaunchAgent passes a command
+       and never touches the UI. -->
+  <key>LSUIElement</key>
+  <true/>
+</dict>
+</plist>

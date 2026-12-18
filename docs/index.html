@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>IMForward</title>
+  <meta name="theme-color" content="#0f1115">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <section id="login" class="login" hidden>
+    <form id="loginForm" class="login-card">
+      <h1>IMForward</h1>
+      <p class="login-lede">Your iMessage history, from any device.</p>
+
+      <label for="username">Username</label>
+      <input id="username" autocomplete="username" spellcheck="false" required>
+
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+
+      <button id="loginButton" type="submit">Sign in</button>
+      <p id="loginError" class="login-error" hidden></p>
+      <p class="login-hint">Your password becomes a key in this browser before anything is sent.
+        The server only ever sees a hash of it.</p>
+    </form>
+  </section>
+
+  <div id="app" class="app" hidden>
+    <aside class="sidebar">
+      <header class="sidebar-head">
+        <div class="brand-row">
+          <h1>IMForward</h1>
+          <button id="signOut" class="sign-out" type="button">Sign out</button>
+        </div>
+        <input id="search" type="search" placeholder="Search" autocomplete="off" spellcheck="false">
+      </header>
+      <nav id="chatList" class="chat-list" aria-label="Chats"></nav>
+    </aside>
+
+    <main class="thread">
+      <header id="threadHeader" class="thread-head"></header>
+      <div id="messages" class="messages"></div>
+    </main>
+  </div>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>

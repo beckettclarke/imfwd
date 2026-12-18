@@ -1,0 +1,22 @@
+name = "imforward-hub"
+main = "index.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+# Pairing codes and username -> Worker mappings live here.
+# Create the namespace once:  npx wrangler kv namespace create PAIRS
+[[kv_namespaces]]
+binding = "PAIRS"
+id = "c2a38905bad04af78b53e06cc18aaeba"
+
+# The Worker script the hub installs into other accounts, imported as text.
+[[rules]]
+type = "Text"
+globs = ["**/*.txt"]
+fallthrough = false
+
+[vars]
+# Where the frontend lives. The hub links to it, and every Worker it provisions
+# allows reads from this origin.
+PAGES_ORIGIN = "https://imfwd.beckettclarke.ca"
+PAGES_URL = "https://imfwd.beckettclarke.ca"
