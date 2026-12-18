@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Set up IMForward</title>
+  <meta name="theme-color" content="#0f1115">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <section class="login">
+    <form id="setup" class="login-card login-card-wide">
+      <h1>Set up IMForward</h1>
+      <p class="login-lede">Creates your storage and your sign-in. Takes about a minute.</p>
+
+      <label for="token">Cloudflare API token</label>
+      <textarea id="token" spellcheck="false" autocomplete="off"
+        placeholder="Paste your token here"></textarea>
+      <p class="login-hint">Create one at
+        <a href="https://dash.cloudflare.com/profile/api-tokens" target="_blank" rel="noreferrer">dash.cloudflare.com/profile/api-tokens</a>
+        with <strong>Workers Scripts: Edit</strong>, <strong>Workers R2 Storage: Edit</strong>
+        and <strong>Account Settings: Read</strong>. Nothing else.</p>
+
+      <div class="field-row">
+        <div>
+          <label for="username">Username</label>
+          <input id="username" autocomplete="username" placeholder="alex">
+        </div>
+        <div>
+          <label for="password">Password</label>
+          <input id="password" type="password" autocomplete="new-password" placeholder="long and unique">
+        </div>
+      </div>
+      <p class="login-hint">Your password never leaves this page. It becomes a key here in your
+        browser, and only a hash of that key is stored.</p>
+
+      <button id="submit" type="submit">Set up</button>
+      <p id="error" class="login-error" hidden></p>
+
+      <section id="done" hidden>
+        <h2 class="done-title">Your code</h2>
+        <p class="login-lede">Type this into IMForward on your Mac.</p>
+        <div id="code" class="code">······</div>
+        <a class="done-link" href="./">Sign in to your messages →</a>
+      </section>
+
+      <p class="login-hint"><a href="./">Already set up? Sign in</a></p>
+    </form>
+  </section>
+
+  <script src="setup.js" type="module"></script>
+</body>
+</html>

@@ -290,3 +290,55 @@ body {
 
   .message { max-width: 86%; }
 }
+
+/* --- set up a new account ------------------------------------------------- */
+
+.login-card-wide { max-width: 460px; }
+
+.login-card textarea {
+  width: 100%;
+  min-height: 72px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  resize: vertical;
+}
+
+.login-card textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.field-row {
+  display: flex;
+  gap: 10px;
+}
+
+.field-row > div { flex: 1; }
+
+.login-card a { color: var(--accent); }
+
+.done-title {
+  margin: 22px 0 4px;
+  font-size: 16px;
+}
+
+.code {
+  margin: 4px 0 14px;
+  font: 700 34px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.18em;
+}
+
+.done-link {
+  display: inline-block;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+@media (max-width: 480px) {
+  .field-row { flex-direction: column; }
+}

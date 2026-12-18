@@ -133,7 +133,7 @@ final class SetupModel: ObservableObject {
     }
 
     func openHub() {
-        NSWorkspace.shared.open(Hub.url)
+        NSWorkspace.shared.open(Hub.setupURL)
     }
 
     func openSignIn() {
@@ -272,7 +272,7 @@ struct SetupView: View {
                         .font(.caption)
                         .foregroundColor(.secondary)
 
-                    Text(Hub.url.absoluteString)
+                    Text(Hub.setupURL.absoluteString)
                         .font(.system(.caption, design: .monospaced))
                         .foregroundColor(.accentColor)
                         .onTapGesture { model.openHub() }

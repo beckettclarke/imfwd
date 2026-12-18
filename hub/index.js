@@ -30,8 +30,12 @@ export default {
     if (request.method === 'OPTIONS') return preflight(env);
 
     if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
-      return new Response(PAGE(env), {
-        headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
+      // Account creation lives on the site, so there is one URL for everything.
+      const target = env.PAGES_URL ? `${env.PAGES_URL}/setup.html` : '';
+      if (target) return Response.redirect(target, 302);
+      return new Response('Set up at the IMForward site.', {
+        status: 404,
+        headers: { 'content-type': 'text/plain; charset=utf-8' },
       });
     }
 
@@ -324,153 +328,3 @@ class Cloudflare {
   }
 }
 
-function PAGE(env) {
-  const pages = env.PAGES_URL ?? '';
-  const download = env.DOWNLOAD_URL ?? '';
-
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Set up IMForward</title>
-<style>
-  :root {
-    color-scheme: dark;
-    --bg: #0f1115; --card: #161a21; --text: #e6e9ef; --muted: #8b93a1;
-    --accent: #4c8dff; --border: #262c36; --danger: #ff6b6b;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
-    background: var(--bg); color: var(--text);
-    font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    -webkit-font-smoothing: antialiased;
-  }
-  main { width: 100%; max-width: 460px; background: var(--card);
-    border: 1px solid var(--border); border-radius: 14px; padding: 28px; }
-  h1 { margin: 0 0 6px; font-size: 20px; letter-spacing: -0.01em; }
-  h2 { font-size: 16px; margin: 0 0 4px; }
-  .lede { margin: 0 0 22px; color: var(--muted); font-size: 14px; }
-  label { display: block; margin: 0 0 6px; font-size: 13px; color: var(--muted); }
-  input, textarea {
-    width: 100%; padding: 10px 12px; margin-bottom: 14px;
-    border: 1px solid var(--border); border-radius: 8px;
-    background: var(--bg); color: var(--text); font: inherit;
-  }
-  textarea { min-height: 72px; resize: vertical;
-    font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
-  input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
-  button { width: 100%; margin-top: 4px; padding: 11px 14px; border: 0;
-    border-radius: 8px; background: var(--accent); color: #fff;
-    font: inherit; font-weight: 600; cursor: pointer; }
-  button:disabled { opacity: .5; cursor: default; }
-  a { color: var(--accent); }
-  .hint { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
-  .error { margin-top: 14px; color: var(--danger); font-size: 14px; }
-  .result { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
-  .code { font: 700 34px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
-    letter-spacing: .18em; margin: 4px 0 14px; }
-  .row { display: flex; gap: 10px; }
-  .row > div { flex: 1; }
-  [hidden] { display: none !important; }
-</style>
-</head>
-<body>
-<main>
-  <h1>Set up IMForward</h1>
-  <p class="lede">Creates your storage and your sign-in. Takes about a minute.</p>
-
-  <form id="setup">
-    <label for="token">Cloudflare API token</label>
-    <textarea id="token" spellcheck="false" autocomplete="off"
-      placeholder="Paste your token here"></textarea>
-    <p class="hint">Create one at
-      <a href="https://dash.cloudflare.com/profile/api-tokens" target="_blank" rel="noreferrer">dash.cloudflare.com/profile/api-tokens</a>
-      with <strong>Workers Scripts: Edit</strong>, <strong>Workers R2 Storage: Edit</strong>
-      and <strong>Account Settings: Read</strong>. Nothing else.</p>
-
-    <div class="row">
-      <div>
-        <label for="username">Username</label>
-        <input id="username" autocomplete="username" placeholder="alex">
-      </div>
-      <div>
-        <label for="password">Password</label>
-        <input id="password" type="password" autocomplete="new-password" placeholder="long and unique">
-      </div>
-    </div>
-    <p class="hint">Your password never leaves this page. It becomes a key here in your
-      browser, and only a hash of that key is stored.</p>
-
-    <button id="submit" type="submit">Set up</button>
-    <p class="error" id="error" hidden></p>
-  </form>
-
-  <section class="result" id="done" hidden>
-    <h2>Your code</h2>
-    <p class="lede" style="margin-bottom:0;">Type this into IMForward on your Mac.</p>
-    <div class="code" id="code">······</div>
-    ${pages ? `<p class="hint">Then sign in at <a href="${pages}">${pages.replace('https://', '').replace('http://', '')}</a>.</p>` : ''}
-    ${download ? `<p class="hint"><a href="${download}">Download IMForward for Mac</a></p>` : ''}
-  </section>
-</main>
-
-<script>
-  const form = document.getElementById('setup');
-  const token = document.getElementById('token');
-  const username = document.getElementById('username');
-  const password = document.getElementById('password');
-  const submit = document.getElementById('submit');
-  const errorBox = document.getElementById('error');
-  const done = document.getElementById('done');
-
-  // The password becomes the key guarding this person's Worker. Deriving it here
-  // means the server only ever sees the key, never the password.
-  async function deriveKey(name, secret) {
-    const bytes = new TextEncoder();
-    const material = await crypto.subtle.importKey(
-      'raw', bytes.encode(secret), 'PBKDF2', false, ['deriveBits']);
-    const bits = await crypto.subtle.deriveBits({
-      name: 'PBKDF2', salt: bytes.encode(name), iterations: 310000, hash: 'SHA-256',
-    }, material, 256);
-    return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
-  }
-
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    errorBox.hidden = true;
-    submit.disabled = true;
-    submit.textContent = 'Working…';
-
-    try {
-      if (password.value.length < 8) throw new Error('Use a password of at least 8 characters.');
-
-      const key = await deriveKey(username.value.trim().toLowerCase(), password.value);
-
-      const response = await fetch('/api/setup', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          token: token.value.trim(),
-          username: username.value.trim().toLowerCase(),
-          key,
-        }),
-      });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.error || 'Something went wrong.');
-
-      document.getElementById('code').textContent = body.code;
-      form.hidden = true;
-      done.hidden = false;
-    } catch (error) {
-      errorBox.textContent = error.message;
-      errorBox.hidden = false;
-      submit.disabled = false;
-      submit.textContent = 'Try again';
-    }
-  });
-</script>
-</body>
-</html>`;
-}
