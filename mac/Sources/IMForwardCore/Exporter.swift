@@ -91,6 +91,8 @@ public final class Exporter: @unchecked Sendable {
     public let output: URL
     public let chunkSize: Int
     private let contacts: ContactSync
+    /// Called with (chats read, chats in total) as the export goes.
+    public var progress: ((Int, Int) -> Void)?
 
     private let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
@@ -138,7 +140,10 @@ public final class Exporter: @unchecked Sendable {
         var byID = Dictionary(uniqueKeysWithValues: index.chats.map { ($0.id, $0) })
 
         var stats = ExportStats()
-        for chat in try loadChats() {
+        let chats = try loadChats()
+        progress?(0, chats.count)
+        for (position, chat) in chats.enumerated() {
+            defer { progress?(position + 1, chats.count) }
             var record = byID[chat.id] ?? ChatRecord(
                 id: chat.id,
                 identifier: chat.identifier,

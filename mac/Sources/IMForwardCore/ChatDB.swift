@@ -13,6 +13,11 @@ public enum ChatDBError: Error, CustomStringConvertible {
         case .schemaUnsupported(let message): return "unsupported schema: \(message)"
         }
     }
+    /// macOS refuses the open until the app has Full Disk Access.
+    public var isPermissionDenied: Bool {
+        if case .cannotOpen(_, let reason) = self { return reason.contains("authorization denied") }
+        return false
+    }
 }
 
 public enum SQLValue: Equatable, Sendable {

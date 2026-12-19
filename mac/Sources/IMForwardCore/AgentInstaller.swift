@@ -63,6 +63,20 @@ public enum AgentInstaller {
         try launchctl(["bootstrap", domain, plistURL.path])
     }
 
+    /// The executable the installed agent launches, if any.
+    public static var installedExecutable: String? {
+        guard let data = try? Data(contentsOf: plistURL),
+              let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+              let arguments = plist["ProgramArguments"] as? [String]
+        else { return nil }
+        return arguments.first
+    }
+
+    /// Wakes the running agent so it syncs now rather than at its next pass.
+    public static func syncNow() {
+        _ = try? launchctl(["kill", "SIGUSR1", "gui/\(getuid())/\(label)"])
+    }
+
     public static func uninstall() throws {
         let domain = "gui/\(getuid())"
         _ = try? launchctl(["bootout", "\(domain)/\(label)"])

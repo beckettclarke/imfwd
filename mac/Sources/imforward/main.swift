@@ -142,27 +142,50 @@ case "run":
     }
 
     log("daemon started (interval \(Int(options.interval))s)")
-    let uploadConfig = UploadConfig.load(from: options.config)
 
+    // The app sends SIGUSR1 for "Sync Now" and after Full Disk Access is
+    // granted, so a pass starts at once instead of at the next interval.
+    signal(SIGUSR1, SIG_IGN)
+    let wake = DispatchSemaphore(value: 0)
+    let wakeSource = DispatchSource.makeSignalSource(signal: SIGUSR1, queue: .global())
+    wakeSource.setEventHandler { wake.signal() }
+    wakeSource.resume()
+
+    let reporter = SyncReporter(output: options.output)
     let contacts = ContactSync()
+    var lastError = ""
     while true {
         do {
-            let stats = try Exporter(db: openDatabase(), output: options.output, contacts: contacts).run()
-            if stats.contactSyncFailed { log("Could not update contact names and photos.") }
-            if stats.messages > 0 {
-                log("exported \(stats.messages) messages across \(stats.chats) chats")
-            }
+            try SyncLock.run(in: options.output) {
+                reporter.begin(.reading)
+                let exporter = try Exporter(db: openDatabase(), output: options.output, contacts: contacts)
+                exporter.progress = { reporter.progress($0, of: $1) }
+                let stats = try exporter.run()
+                if stats.contactSyncFailed { log("Could not update contact names and photos.") }
+                if stats.messages > 0 {
+                    log("exported \(stats.messages) messages across \(stats.chats) chats")
+                }
 
-            // Uploading happens only when a Worker has been provisioned, so a
-            // local-only install stays exactly that.
-            if let uploadConfig {
-                let uploaded = try Uploader(config: uploadConfig, root: options.output).sync()
-                if uploaded > 0 { log("uploaded \(uploaded) objects") }
+                // Read every pass, so linking or relinking the Mac takes effect
+                // without restarting the agent. Without a Worker the install
+                // stays local-only.
+                if let uploadConfig = UploadConfig.load(from: options.config) {
+                    reporter.begin(.uploading)
+                    let uploaded = try Uploader(config: uploadConfig, root: options.output)
+                        .sync { reporter.progress($0, of: $1) }
+                    if uploaded > 0 { log("uploaded \(uploaded) objects") }
+                }
             }
+            reporter.finish()
+            lastError = ""
         } catch {
-            log("sync failed: \(error)")
+            reporter.fail(error)
+            // The same failure every 30 seconds would bury the log.
+            let text = "\(error)"
+            if text != lastError { log("sync failed: \(text)") }
+            lastError = text
         }
-        Thread.sleep(forTimeInterval: options.interval)
+        _ = wake.wait(timeout: .now() + options.interval)
     }
 
 case "serve":
