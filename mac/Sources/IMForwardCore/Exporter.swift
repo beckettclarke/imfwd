@@ -44,7 +44,7 @@ public struct MessageRecord: Codable, Sendable {
     public let groupTitle: String?
 }
 
-public struct IndexRecord: Codable, Sendable {
+public struct IndexRecord: Codable, Sendable, Equatable {
     public var version: Int
     public var generatedAt: String
     public var chats: [ChatRecord]
@@ -109,9 +109,10 @@ public final class Exporter: @unchecked Sendable {
         let indexURL = output.appendingPathComponent("index.json")
         // A corrupt index is fatal on purpose: restarting from zero would append
         // duplicates to chunks that are already on disk.
-        var index = FileManager.default.fileExists(atPath: indexURL.path)
+        let existing = FileManager.default.fileExists(atPath: indexURL.path)
             ? try IndexRecord.load(from: indexURL)
-            : IndexRecord()
+            : nil
+        var index = existing ?? IndexRecord()
         var byID = Dictionary(uniqueKeysWithValues: index.chats.map { ($0.id, $0) })
 
         var stats = ExportStats()
@@ -142,6 +143,10 @@ public final class Exporter: @unchecked Sendable {
             // A temporarily unavailable address book must not block message sync.
             stats.contactSyncFailed = true
         }
+
+        // Rewriting an unchanged index would give it a new mtime, and the
+        // uploader would send it again on every pass of the daemon.
+        if let existing, index == existing { return stats }
         index.generatedAt = ISO8601DateFormatter().string(from: Date())
         try index.write(to: indexURL)
 

@@ -130,7 +130,7 @@ async function refresh() {
     document.querySelector('#selectPrompt').hidden = !state.chats.length;
     const synced = new Date(index.generatedAt);
     syncTime.textContent = Number.isFinite(synced.getTime())
-      ? (localViewer ? 'Exported ' : 'Synced ') + synced.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '';
+      ? (localViewer ? 'Exported ' : 'Updated ') + synced.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '';
     searchEl.disabled = !state.chats.length;
     renderChats();
     selectChat(routeId());
