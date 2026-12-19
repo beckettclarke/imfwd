@@ -19,8 +19,10 @@ const dayFormat = new Intl.DateTimeFormat(undefined, {
 
 // Limit layout work to the part of the conversation being read. Search covers
 // the entire history, including messages outside the rendered range.
-const PAGE = 200;
+export const PAGE = 200;
 let messages = [];
+// True while older chunks are still arriving behind the rendered messages.
+let loadingEarlier = false;
 let results = [];
 let position = -1;
 let startIndex = 0;
@@ -28,6 +30,7 @@ let endIndex = 0;
 
 export function close() {
   messages = [];
+  loadingEarlier = false;
   clearFind();
   toggle.setAttribute('aria-expanded', 'false');
   contact.replaceChildren();
@@ -49,10 +52,28 @@ export function status(note) {
   feed.replaceChildren(note);
 }
 
-export function show(lines) {
+export function show(lines, complete = true) {
   messages = lines;
-  find.disabled = toggle.disabled = false;
+  loadingEarlier = !complete;
+  // Search covers the whole history, so it waits until all of it is here.
+  find.disabled = toggle.disabled = !complete;
   showLatest();
+}
+
+/** Adds the older messages that arrived after the first render, in place. */
+export function extend(lines) {
+  const added = lines.length - messages.length;
+  messages = lines;
+  loadingEarlier = false;
+  find.disabled = toggle.disabled = false;
+  if (added <= 0) return;
+
+  // Keep the reader exactly where they were: the same rows, re-indexed, at the
+  // same distance from the bottom of the feed.
+  const fromBottom = feed.scrollHeight - feed.scrollTop;
+  render(startIndex + added, endIndex + added);
+  feed.scrollTop = feed.scrollHeight - fromBottom;
+  updateLatest();
 }
 
 function el(tag, className, text) {
@@ -92,11 +113,19 @@ function pageButton(label, target) {
 }
 
 function renderAround(index) {
-  startIndex = Math.max(0, Math.min(index - PAGE / 2, messages.length - PAGE));
-  endIndex = Math.min(messages.length, startIndex + PAGE);
+  const start = Math.max(0, Math.min(index - PAGE / 2, messages.length - PAGE));
+  render(start, Math.min(messages.length, start + PAGE));
+  feed.querySelector(`[data-index="${index}"]`).scrollIntoView({ block: 'center' });
+  updateLatest();
+}
+
+function render(start, end) {
+  startIndex = start;
+  endIndex = end;
   const title = contact.querySelector('h1').textContent;
   const fragment = document.createDocumentFragment();
   if (startIndex) fragment.append(pageButton('Earlier messages', startIndex - 1));
+  else if (loadingEarlier) fragment.append(el('div', 'day-separator', 'Loading earlier messages…'));
 
   let previousDay;
   for (let i = startIndex; i < endIndex; i++) {
@@ -123,8 +152,6 @@ function renderAround(index) {
 
   if (endIndex < messages.length) fragment.append(pageButton('Later messages', endIndex));
   feed.replaceChildren(fragment);
-  feed.querySelector(`[data-index="${index}"]`).scrollIntoView({ block: 'center' });
-  updateLatest();
 }
 
 function updateLatest() {

@@ -4,7 +4,7 @@ const SHELL = [
   '/icon.svg?flight', '/apple-touch-icon.png', '/symbols.svg',
   '/dm-sans.woff2', '/newsreader-italic.woff2', '/flight.webp',
 ];
-const VERSION = 'imforward-attachments';
+const VERSION = 'imforward-fast-threads';
 
 self.addEventListener('install', (event) => {
   const files = SHELL.map((url) => new Request(url, { cache: 'reload' }));

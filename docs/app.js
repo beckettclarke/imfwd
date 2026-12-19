@@ -227,33 +227,90 @@ async function selectChat(id) {
 
   state.loadingChat = new AbortController();
   const { signal } = state.loadingChat;
-  const loading = notice('Loading messages…');
-  thread.start(contact(chat, true), loading);
+  thread.start(contact(chat, true), notice('Loading messages…'));
   try {
-    const lines = [];
-    for (const [i, chunk] of chat.chunks.entries()) {
-      if (chat.chunks.length > 2) {
-        loading.textContent = 'Loading messages… ' + Math.round(i / chat.chunks.length * 100) + '%';
-      }
-      const response = await api(`/chats/${chat.id}/${chunk.file}`, { signal });
-      if (!response.ok) throw new Error('Chunk unavailable');
-      const text = await response.text();
-      if (signal.aborted) return;
-      for (const line of text.split('\n')) {
-        if (!line) continue;
-        try {
-          lines.push(JSON.parse(line));
-        } catch {
-          // A truncated tail line is skipped rather than dropping the thread.
-        }
-      }
+    // Newest first: the thread opens at its latest messages, so render as soon
+    // as there is a screenful and fetch the older chunks behind it.
+    const chunks = chat.chunks;
+    let next = chunks.length;
+    let recent = [];
+    while (next > 0 && recent.length < thread.PAGE) {
+      next -= 1;
+      recent = (await fetchChunk(chat, chunks[next], signal)).concat(recent);
     }
+    if (signal.aborted) return;
+    if (!recent.length) {
+      thread.status(notice('No messages in this conversation.'));
+      return;
+    }
+    thread.show(sortMessages(recent), next === 0);
+    if (next === 0) return;
 
-    if (lines.length) thread.show(lines.sort((a, b) => a.date - b.date || a.id - b.id));
-    else thread.status(notice('No messages in this conversation.'));
+    const older = await fetchAll(chat, chunks.slice(0, next), signal);
+    if (signal.aborted) return;
+    thread.extend(sortMessages(older.flat().concat(recent)));
   } catch {
     if (!signal.aborted) thread.status(notice('Couldn’t load messages.', () => selectChat(chat.id)));
   }
+}
+
+const sortMessages = (lines) => lines.sort((a, b) => a.date - b.date || a.id - b.id);
+
+// Chunks never change once full, and the last one only grows, so a chunk is
+// reusable while its message count matches the index. Bounded so browsing many
+// long threads does not hold the whole archive in memory.
+const chunkCache = new Map();
+const CACHE_LIMIT = 150000;
+let cachedMessages = 0;
+
+async function fetchChunk(chat, chunk, signal) {
+  const key = `${chat.id}/${chunk.file}`;
+  const hit = chunkCache.get(key);
+  if (hit?.count === chunk.count) {
+    chunkCache.delete(key);
+    chunkCache.set(key, hit);
+    return hit.lines;
+  }
+
+  const response = await api(`/chats/${chat.id}/${chunk.file}`, { signal });
+  if (!response.ok) throw new Error('Chunk unavailable');
+  const lines = [];
+  for (const line of (await response.text()).split('\n')) {
+    if (!line) continue;
+    try {
+      lines.push(JSON.parse(line));
+    } catch {
+      // A truncated tail line is skipped rather than dropping the thread.
+    }
+  }
+
+  if (hit) {
+    chunkCache.delete(key);
+    cachedMessages -= hit.lines.length;
+  }
+  chunkCache.set(key, { count: chunk.count, lines });
+  cachedMessages += lines.length;
+  for (const [oldKey, entry] of chunkCache) {
+    if (cachedMessages <= CACHE_LIMIT || oldKey === key) break;
+    chunkCache.delete(oldKey);
+    cachedMessages -= entry.lines.length;
+  }
+  return lines;
+}
+
+// A few requests at a time: one by one is slow on a long thread, and firing
+// every chunk at once starves the rest of the page on a phone connection.
+async function fetchAll(chat, chunks, signal) {
+  const results = new Array(chunks.length);
+  let cursor = 0;
+  const worker = async () => {
+    while (cursor < chunks.length && !signal.aborted) {
+      const index = cursor++;
+      results[index] = await fetchChunk(chat, chunks[index], signal);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(6, chunks.length) }, worker));
+  return results;
 }
 
 function showLogin(message = '') {
