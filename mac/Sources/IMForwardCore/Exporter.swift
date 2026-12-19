@@ -42,15 +42,22 @@ public struct MessageRecord: Codable, Sendable {
     public let text: String
     public let itemType: Int?
     public let groupTitle: String?
+    /// True when the message carries a photo or file. Attachments themselves
+    /// are not exported; the reader shows a placeholder instead of "No text".
+    public var attachment: Bool? = nil
 }
 
 public struct IndexRecord: Codable, Sendable, Equatable {
+    /// Raised when already-exported chunks must be read again from chat.db.
+    /// 2: typedstream bodies decode, and attachments are marked.
+    public static let currentVersion = 2
+
     public var version: Int
     public var generatedAt: String
     public var chats: [ChatRecord]
     public var contactRevision: String?
 
-    public init(version: Int = 1, generatedAt: String = "", chats: [ChatRecord] = []) {
+    public init(version: Int = IndexRecord.currentVersion, generatedAt: String = "", chats: [ChatRecord] = []) {
         self.version = version
         self.generatedAt = generatedAt
         self.chats = chats
@@ -109,9 +116,24 @@ public final class Exporter: @unchecked Sendable {
         let indexURL = output.appendingPathComponent("index.json")
         // A corrupt index is fatal on purpose: restarting from zero would append
         // duplicates to chunks that are already on disk.
-        let existing = FileManager.default.fileExists(atPath: indexURL.path)
+        var existing = FileManager.default.fileExists(atPath: indexURL.path)
             ? try IndexRecord.load(from: indexURL)
             : nil
+        // Chunks are append-only, so an export written by an older reader is
+        // only corrected by starting over. Chunk boundaries are deterministic,
+        // so the rebuilt files overwrite the same keys in the bucket.
+        if let old = existing, old.version < IndexRecord.currentVersion {
+            try FileManager.default.removeItem(at: indexURL)
+            existing = nil
+        }
+        // Without an index nothing records what the chunks hold, and appending
+        // to leftovers from an interrupted run would duplicate messages.
+        if existing == nil {
+            let chats = output.appendingPathComponent("chats")
+            if FileManager.default.fileExists(atPath: chats.path) {
+                try FileManager.default.removeItem(at: chats)
+            }
+        }
         var index = existing ?? IndexRecord()
         var byID = Dictionary(uniqueKeysWithValues: index.chats.map { ($0.id, $0) })
 
@@ -228,6 +250,9 @@ public final class Exporter: @unchecked Sendable {
         if schema.messageColumns.contains("attributedBody") { select.append("m.attributedBody as attributed_body") }
         if schema.messageColumns.contains("item_type") { select.append("m.item_type as item_type") }
         if schema.messageColumns.contains("group_title") { select.append("m.group_title as group_title") }
+        if schema.messageColumns.contains("cache_has_attachments") {
+            select.append("m.cache_has_attachments as has_attachments")
+        }
         select.append("h.id as handle")
 
         let columns = select.joined(separator: ", ")
@@ -256,12 +281,13 @@ public final class Exporter: @unchecked Sendable {
         }
 
         return try db.rows(sql, [.integer(chatID), .integer(after), .integer(Int64(limit))]).map { row in
-            let plain = row["text"]?.string ?? ""
-            let text = plain.isEmpty
+            // U+FFFC marks where an attachment sat inline; it is not text.
+            let plain = (row["text"]?.string ?? "").replacingOccurrences(of: "\u{FFFC}", with: "")
+            let text = plain.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 ? (row["attributed_body"]?.data.flatMap(AttributedBody.text(from:)) ?? "")
                 : plain
 
-            return MessageRecord(
+            var message = MessageRecord(
                 id: row["id"]?.int ?? 0,
                 // Apple stores dates as nanoseconds since 2001-01-01T00:00:00Z.
                 date: Double(row["date"]?.int ?? 0) / 1_000_000_000 + MessageRecord.appleEpoch,
@@ -271,6 +297,8 @@ public final class Exporter: @unchecked Sendable {
                 itemType: row["item_type"]?.int.map(Int.init),
                 groupTitle: row["group_title"]?.string
             )
+            if row["has_attachments"]?.bool == true { message.attachment = true }
+            return message
         }
     }
 

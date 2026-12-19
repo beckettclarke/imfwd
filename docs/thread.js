@@ -71,7 +71,7 @@ function messageRow(index, date, grouped) {
   const author = message.fromMe ? 'You' : contactFor(message.handle)?.name || message.handle || 'Unknown';
   row.setAttribute('aria-label', author);
 
-  const bubble = el('div', 'bubble', message.text || 'No text');
+  const bubble = el('div', 'bubble', message.text || (message.attachment ? 'Attachment' : 'No text'));
   bubble.dir = 'auto';
   if (!message.text) bubble.classList.add('missing');
   const stamp = el('time', 'message-time', timeFormat.format(date));
