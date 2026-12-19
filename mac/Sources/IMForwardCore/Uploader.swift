@@ -56,19 +56,32 @@ public final class Uploader: @unchecked Sendable {
         self.session = URLSession(configuration: configuration)
     }
 
-    /// Returns the number of objects pushed.
-    public func sync() throws -> Int {
+    /// Returns the number of objects pushed. `progress` gets (done, total)
+    /// over the files that actually need sending.
+    public func sync(progress: ((Int, Int) -> Void)? = nil) throws -> Int {
         var cache = loadCache()
-        var uploaded = 0
-
+        var pending: [(file: URL, key: String, stamp: String)] = []
         for file in try files() {
             let key = relativePath(of: file)
             let stamp = try fingerprint(of: file)
-            if cache[key] == stamp { continue }
+            if cache[key] != stamp { pending.append((file, key, stamp)) }
+        }
 
-            try put(key: key, data: Data(contentsOf: file))
-            cache[key] = stamp
-            uploaded += 1
+        progress?(0, pending.count)
+        var uploaded = 0
+        do {
+            for item in pending {
+                try put(key: item.key, data: Data(contentsOf: item.file))
+                cache[item.key] = item.stamp
+                uploaded += 1
+                progress?(uploaded, pending.count)
+                // A first upload runs for minutes; checkpoint so an interrupted
+                // one resumes instead of starting over.
+                if uploaded % 100 == 0 { try? save(cache) }
+            }
+        } catch {
+            try? save(cache)
+            throw error
         }
 
         try save(cache)
