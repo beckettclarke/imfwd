@@ -251,10 +251,14 @@ class Cloudflare {
     const metadata = JSON.stringify({
       main_module: 'index.js',
       compatibility_date: '2025-01-01',
-      bindings: [{ type: 'r2_bucket', name: 'BUCKET', bucket_name: BUCKET_NAME }],
-      // The frontend lives on GitHub Pages, so this Worker must accept reads
-      // from that origin.
-      ...(pagesOrigin ? { vars: { PAGES_ORIGIN: pagesOrigin } } : {}),
+      bindings: [
+        { type: 'r2_bucket', name: 'BUCKET', bucket_name: BUCKET_NAME },
+        // The frontend lives on GitHub Pages, so this Worker must accept reads
+        // from that origin. The upload API has no `vars` field: plain-text
+        // variables are bindings, and an unknown key is silently dropped,
+        // which leaves every read blocked by CORS.
+        ...(pagesOrigin ? [{ type: 'plain_text', name: 'PAGES_ORIGIN', text: pagesOrigin }] : []),
+      ],
     });
 
     const parts = [
