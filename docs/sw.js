@@ -1,9 +1,10 @@
 const SHELL = [
   '/', '/index.html', '/setup.html', '/style.css', '/reader.css',
   '/app.js', '/thread.js', '/contacts.js', '/setup.js', '/account.js', '/theme.js', '/manifest.json',
-  '/icon.svg?flight', '/symbols.svg', '/dm-sans.woff2', '/newsreader-italic.woff2', '/flight.webp',
+  '/icon.svg?flight', '/apple-touch-icon.png', '/symbols.svg',
+  '/dm-sans.woff2', '/newsreader-italic.woff2', '/flight.webp',
 ];
-const VERSION = 'imforward-flight-icon';
+const VERSION = 'imforward-touch-icon';
 
 self.addEventListener('install', (event) => {
   const files = SHELL.map((url) => new Request(url, { cache: 'reload' }));
