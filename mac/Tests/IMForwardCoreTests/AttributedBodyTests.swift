@@ -30,4 +30,30 @@ final class AttributedBodyTests: XCTestCase {
     func testReturnsNilForGarbage() {
         XCTAssertNil(AttributedBody.text(from: Data("not an archive".utf8)))
     }
+
+    // Messages writes attributedBody with NSArchiver, not NSKeyedArchiver.
+    private func typedStream(_ text: String) -> Data {
+        NSArchiver.archivedData(withRootObject: NSAttributedString(string: text))
+    }
+
+    func testDecodesTypedStream() {
+        let data = typedStream("hello from messages")
+        XCTAssertTrue(AttributedBody.isTypedStream(data))
+        XCTAssertEqual(AttributedBody.text(from: data), "hello from messages")
+    }
+
+    func testDecodesLongTypedStream() {
+        // Past 127 bytes the length switches to a tagged 16-bit value.
+        let long = String(repeating: "a long message ", count: 40)
+        XCTAssertEqual(AttributedBody.text(from: typedStream(long)), long.trimmingCharacters(in: .whitespaces))
+    }
+
+    func testDecodesMultibyteTypedStream() {
+        XCTAssertEqual(AttributedBody.text(from: typedStream("café 👋🏽 日本")), "café 👋🏽 日本")
+    }
+
+    func testAttachmentPlaceholderIsNotText() {
+        XCTAssertNil(AttributedBody.text(from: typedStream("\u{FFFC}")))
+        XCTAssertEqual(AttributedBody.text(from: typedStream("\u{FFFC}look at this")), "look at this")
+    }
 }
